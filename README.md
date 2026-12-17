@@ -1,23 +1,21 @@
-
 # GenAIReqValidator: data and results
 
-Data and result files of the article
+Data and result files of an experiment on requirements compliance validation with a Graph RAG-based LLM.
 
-> A. Slotkienė, M. Čenys, Checkable requirements compliance validation with Graph RAG-based LLMs: a formal decision model and an industrial case study.
+## Experiment
 
-The article defines semantic, content and data compliance of a requirement as decision rules over the requirement and the context that graph retrieval-augmented generation (Graph RAG) retrieves from the domain documentation. A Graph RAG-based LLM assessed 31 industrial requirements of a VPN product in 34 configurations, each run twice, and two independent experts scored the same requirements. This repository contains the requirements, the scores of both experts and the result files of the 34 configurations. The section "Recomputing the measures" states which measures of the article follow from these files.
+In the experiment, a Graph RAG-based LLM assessed 31 industrial requirements of a VPN product for semantic compliance, content compliance and data compliance. For each requirement, the validation tool retrieved context from a knowledge graph of the domain documentation with graph retrieval-augmented generation (Graph RAG) and returned a compliance assessment with its reasons for each of the three criteria. The requirements were assessed in 34 configurations, which differ in the construction of the knowledge graph, the retrieval of the context or the prompting technique, and each configuration was run twice. Two independent experts scored the same requirements.
 
-The result files were taken from the repository of the validation tool, commit 3e5a12c of 10 May 2026. The runs were made in the first half of 2026 with the models listed in Table 6 of the article.
+This repository contains the requirements, the scores of both experts and the result files of the 34 configurations. The result files were taken from the repository of the validation tool, commit 3e5a12c of 10 May 2026. The runs were made in the first half of 2026.
 
 ## Contents
 
 | Path | Content |
 |---|---|
 | `data/reqs_full.json` | The 31 requirements (REQ-1 to REQ-31) in the wording of their authors |
-| `expert_scores/expert1_scores.json` | Scores of the first expert, the gold standard (the "expert scores" of the article) |
-| `expert_scores/expert2_scores.json` | Scores of the second expert, used for the agreement between the experts |
+| `expert_scores/expert1_scores.json` | Scores of the first expert, the gold standard |
+| `expert_scores/expert2_scores.json` | Scores of the second expert |
 | `results/results_*.json` | One result file per configuration (34 files) |
-| `mr_checks.py` | Script that recomputes the tests of the metamorphic relations MR1 and MR2 |
 
 ## Requirements and expert scores
 
@@ -25,14 +23,14 @@ The result files were taken from the repository of the validation tool, commit 3
 
 Each expert file gives, for every requirement, one scoring option for `Content compliance`, `Semantic compliance` and `Data compliance`. The scoring options of content and data compliance are pass, intermediate and failed, and those of semantic compliance are passes and failed. The spelling differs between the files as follows.
 
-| Scoring option in the article | Expert files | Result files |
+| Scoring option | Expert files | Result files |
 |---|---|---|
 | pass (content and data compliance) | `Pass` | `Pass` |
 | passes (semantic compliance) | `Passes` (first expert), `Pass` (second expert) | `Passes` |
 | intermediate | `Intermediate` | `Intermediate` |
 | failed | `Fail` | `Failed` |
 
-The second expert also used `Intermediate` for semantic compliance, an option that the criterion does not define. The article counts these scores as failed.
+The second expert also used `Intermediate` for semantic compliance, an option that the criterion does not define.
 
 ## Result files
 
@@ -49,8 +47,9 @@ Each file `results/results_<name>.json` contains the following fields.
 
 Parameters in `config`:
 
-| Parameter | Meaning in the article |
+| Parameter | Meaning |
 |---|---|
+| `corpus_paths` | Folder of the domain documents from which the knowledge graph is built |
 | `chunk_size`, `overlap`, `new_after_n_chars` | Chunk size, overlap and soft limit, in characters |
 | `synonyms_file` | Concept dictionary (14 concepts, or 26 concepts in the expanded version) |
 | `remove_single_occurrence` | Entity removal |
@@ -77,15 +76,16 @@ Fields of a record in `results`:
 
 Notes:
 
-- `Node Degree` stores the number of edges divided by the number of nodes. The node degree of Section 3.3 of the article, the mean number of edges incident to a node, is twice this value.
-- Where a configuration reused an existing knowledge graph (`skip_build` is `true`), the stored setup time is close to zero. The article reports setup times only for configurations that built their own graph.
-- The predicate values that the article uses for rule adherence (Section 5.2) were annotated from the reasons in `Evaluation` of `results_baseline.json`. The annotation is not part of this repository.
+- `Node Degree` stores the number of edges divided by the number of nodes. The mean number of edges incident to a node is twice this value.
+- Where a configuration reused an existing knowledge graph (`skip_build` is `true`), the stored setup time is close to zero.
 
-## Result files and configurations of the article
+## Configurations
+
+The file `results_baseline.json` holds the baseline configuration. Every other configuration differs from the baseline only in the parameters named in the table.
 
 | File (`results_<name>.json`) | Configuration |
 |---|---|
-| `baseline` | B0: chunk size 1,000, overlap 200, soft limit 800, dictionary with 14 concepts, five hits, search depth 1, tree-of-thoughts prompting |
+| `baseline` | Baseline with chunk size 1,000, overlap 200, soft limit 800, dictionary with 14 concepts, five hits, search depth 1 and tree-of-thoughts prompting, without entity removal and parameter-value extraction |
 | `chunk_300` to `chunk_900` | Chunk size 300 to 900 |
 | `overlap_100`, `overlap_150` | Overlap 100 and 150 |
 | `nac_600`, `nac_1000` | Soft limit 600 and 1,000 |
@@ -96,31 +96,13 @@ Notes:
 | `topk_3`, `topk_4`, `topk_6`, `topk_7` | Three, four, six and seven hits |
 | `style_zero_shot`, `style_few_shot`, `style_chain_of_thought`, `style_cot_few_shot` | Zero-shot, few-shot and chain-of-thought prompting, and chain-of-thought prompting with worked examples |
 | `depth3_chunk700`, `depth3_topk6`, `depth3_zero_shot`, `depth3_pvextract` | Search depth 3 combined with chunk size 700, six hits, zero-shot prompting or parameter-value extraction |
-| `combined_optimal`, `combined_optimal_few_shot`, `combined_optimal_zero_shot` | C1 with tree-of-thoughts, few-shot and zero-shot prompting |
-| `depth3_chunk700_topk6_zero_shot` | C2 |
+| `combined_optimal`, `combined_optimal_few_shot`, `combined_optimal_zero_shot` | Chunk size 400, overlap 100, soft limit 1,000, entity removal, six hits and search depth 2, with tree-of-thoughts, few-shot and zero-shot prompting |
+| `depth3_chunk700_topk6_zero_shot` | Chunk size 700, search depth 3, six hits and zero-shot prompting |
 
-## Recomputing the measures
+## Not part of this repository
 
-Most measures of Section 3.3 of the article follow from the fields above. Coverage and rule adherence need material that is not part of this repository.
-
-- Agreement with the expert scores compares `Assessment` with the score of the first expert for every requirement, criterion and run, which gives 62 assessments per configuration and criterion. An assessment or score other than pass or passes marks a non-compliant requirement.
-- The human reference level is the agreement between the two expert files, computed with the same measures.
-- The run-to-run agreement is the share of requirement-criterion pairs whose `Assessment` is identical in runs 1 and 2.
-- Faithfulness and the descriptive RAG metrics are the stored fields. Coverage is computed from `Context` and the domain documents, which are not part of this repository.
-- The sign tests, the cluster bootstrap and the cross-validated selection use only the assessments and the scores of the first expert. The bootstrap intervals and the cross-validated values depend on the random seed.
-- Rule adherence needs the predicate values stated in the reasons (see the notes above).
-
-
-## Availability of the validation tool
-
-The source code of the validation tool is available from the authors on reasonable request.
-
-## How to cite
-
-Please cite the article given at the top of this page. The repository can be cited as
-
-> A. Slotkienė, M. Čenys, GenAIReqValidator: data and results, GitHub repository, 2026, https://github.com/astaslotkiene/GenAIReqValidator.
+The domain documents and the source code of the validation tool are not part of this repository. The source code of the validation tool is available from the authors on reasonable request.
 
 ## Terms of use
 
-The requirements originate from an industrial partner. The files are provided for the verification and reproduction of the results of the article. Please contact the corresponding author about any other use.
+The requirements originate from an industrial partner. The files are provided for the verification and reproduction of the results of the experiment. Please contact the authors about any other use.
